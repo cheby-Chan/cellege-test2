@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>天选大学测试</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", Roboto, sans-serif; background-color: #f7f8fa; color: #333; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+        .container { background-color: #fff; width: 100%; max-width: 450px; min-height: 100vh; padding: 35px 25px; box-sizing: border-box; display: flex; flex-direction: column; box-shadow: 0 10px 40px rgba(0,0,0,0.03); position: relative; overflow-y: auto;}
+        
+        .hidden { display: none !important; }
+        
+        /* 首页样式 */
+        .home-wrap { text-align: center; margin: auto 0; }
+        .icon-header { font-size: 55px; margin-bottom: 10px; filter: drop-shadow(0 4px 10px rgba(0,0,0,0.05)); }
+        h1 { font-size: 28px; margin-bottom: 5px; color: #1a252f; font-weight: 900; letter-spacing: 2px;}
+        .subtitle { font-size: 13px; color: #a4b0be; margin-bottom: 20px; letter-spacing: 1px;}
+        
+        /* 高级词云 */
+        .word-cloud { display: flex; flex-direction: column; align-items: center; gap: 12px; margin: 15px 0 35px 0; }
+        .cloud-line { display: flex; justify-content: center; align-items: baseline; gap: 18px; width: 100%;}
+        .word { font-weight: 900; white-space: nowrap; letter-spacing: 1px; }
+
+        /* 测试说明 */
+        .instructions { background: #faf9ff; border-left: 3px solid #6c5ce7; border-radius: 6px; padding: 18px; text-align: left; margin-bottom: 35px; font-size: 14px; color: #636e72; line-height: 1.8; }
+        .instructions p { margin: 0; }
+        .instructions p:first-child { margin-bottom: 12px; }
+        .instructions strong { color: #2d3436; font-weight: 800;}
+
+        /* 答题页进度与按钮 */
+        .progress-bar-bg { width: 100%; height: 6px; background: #f1f2f6; border-radius: 3px; margin-bottom: 25px; overflow: hidden; }
+        .progress-bar-fill { height: 100%; background: #6c5ce7; width: 4%; transition: width 0.3s ease; }
+        .progress-text { font-size: 12px; color: #b2bec3; font-weight: bold; margin-bottom: 10px; letter-spacing: 1px;}
+        
+        #questionText { font-size: 18px; margin-bottom: 30px; color: #2d3436; line-height: 1.6; font-weight: bold; text-align: justify;}
+        
+        .btn { background-color: #fff; color: #2d3436; border: 1px solid #dfe6e9; padding: 18px 20px; margin: 12px 0; border-radius: 12px; font-size: 15px; cursor: pointer; transition: all 0.2s; width: 100%; font-weight: 500; text-align: left; line-height: 1.5; box-shadow: 0 2px 8px rgba(0,0,0,0.02);}
+        .btn:hover { border-color: #a29bfe; background-color: #faf9ff; }
+        .btn:active { transform: scale(0.98); }
+        
+        .start-btn { background-color: #6c5ce7; color: #fff; text-align: center; font-size: 16px; padding: 16px; border-radius: 30px; border: none; box-shadow: 0 4px 15px rgba(108, 92, 231, 0.3); font-weight: bold; letter-spacing: 1px;}
+        .start-btn:hover { background-color: #5b4bc4; }
+        
+        .nav-area { display: flex; justify-content: space-between; margin-top: 20px; }
+        .back-btn { background: none; border: none; color: #b2bec3; font-size: 14px; cursor: pointer; padding: 5px 0; text-decoration: underline; }
+
+        /* 结果页排版 */
+        .result-wrap { padding-top: 10px; padding-bottom: 40px;}
+        .badge-container { display: flex; flex-direction: column; align-items: center; margin-bottom: 10px; text-align: center; padding-bottom: 15px; border-bottom: 1px dashed #eee;}
+        
+        .destiny-title { font-size: 14px; color: #6c5ce7; font-weight: bold; letter-spacing: 2px; margin-bottom: 10px; }
+        
+        .result-city { font-size: 38px; color: #2d3436; font-weight: 900; margin: 0 0 10px 0; letter-spacing: 2px; }
+        .motto { font-size: 16px; color: #d63031; font-family: "Kaiti", "STKaiti", serif; font-weight: bold; letter-spacing: 1px; margin-bottom: 5px;}
+        .match-score { margin-top: 10px; font-size: 14px; color: #6c5ce7; font-weight: bold; background: #faf9ff; display: inline-block; padding: 6px 16px; border-radius: 20px; letter-spacing: 1px;}
+        
+        .result-tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 18px; margin-bottom: 5px;}
+        .tag { border: 1px solid #dfe6e9; color: #636e72; padding: 5px 12px; border-radius: 6px; font-size: 12px; font-weight: bold; letter-spacing: 1px; background-color: #fff;}
+        
+        .chart-container { width: 100%; max-width: 250px; margin: 10px auto 20px auto; position: relative; }
+        
+        /* 深度解析卡片 */
+        .analysis-card { background: #fff; border: 1px solid #f1f2f6; border-radius: 16px; padding: 25px 22px; margin-bottom: 20px; box-shadow: 0 4px 20px rgba(0,0,0,0.03); }
+        .card-title { font-size: 16px; font-weight: 900; color: #2d3436; margin-bottom: 18px; display: flex; align-items: center; }
+        .card-title::before { content: ""; display: inline-block; width: 4px; height: 16px; background: #6c5ce7; margin-right: 8px; border-radius: 2px; }
+        .card-content { font-size: 14px; color: #636e72; line-height: 1.8; text-align: justify; }
+        .card-content p { margin: 0 0 12px 0; }
+        .card-content p:last-child { margin: 0; }
+        
+        /* 先贤寄语 */
+        .quote-card { background: #faf9ff; border: none; position: relative; padding-top: 35px;}
+        .quote-icon { position: absolute; top: 15px; left: 20px; font-size: 35px; color: #dfe6e9; font-family: serif; line-height: 1;}
+        .quote-title { font-size: 13px; color: #a29bfe; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 15px; text-align: center; font-weight: bold;}
+        .quote-text { font-size: 16px; color: #2d3436; line-height: 1.7; font-family: "Kaiti", serif; font-weight: bold; text-align: center; margin-bottom: 15px; padding: 0 10px;}
+        .quote-author { font-size: 12px; color: #b2bec3; text-align: center; }
+
+        /* 其他同频高校 */
+        .other-list { margin-top: 35px; }
+        .other-title { font-size: 13px; color: #b2bec3; text-align: center; margin-bottom: 15px; letter-spacing: 2px; }
+        .mini-card { display: flex; flex-direction: column; background: #fff; padding: 20px 18px; border-radius: 12px; margin-bottom: 12px; border: 1px solid #f1f2f6; box-shadow: 0 2px 10px rgba(0,0,0,0.02);}
+        .mini-card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .mini-name { font-weight: 900; color: #2d3436; font-size: 16px; }
+        .mini-score { color: #6c5ce7; font-weight: bold; font-size: 12px; background: #faf9ff; padding: 4px 10px; border-radius: 10px;}
+        .mini-reason { font-size: 13px; color: #636e72; line-height: 1.7; text-align: justify; }
+    </style>
+</head>
+<body>
+
+<div class="container" id="homePage">
+    <div class="home-wrap">
+        <div class="icon-header">🔮</div>
+        <h1>天选大学测试</h1>
+        <div class="subtitle">测一测与你契合的顶尖学府</div>
+        
+        <div class="word-cloud">
+            <div class="cloud-line">
+                <span class="word" style="font-size: 22px; color: rgba(108, 92, 231, 0.6);">北京大学</span>
+                <span class="word" style="font-size: 15px; color: rgba(0, 206, 201, 0.5);">同济大学</span>
+                <span class="word" style="font-size: 24px; color: rgba(214, 48, 49, 0.65);">复旦大学</span>
+                <span class="word" style="font-size: 14px; color: rgba(9, 132, 227, 0.45);">中国科学技术大学</span>
+            </div>
+            <div class="cloud-line">
+                <span class="word" style="font-size: 18px; color: rgba(253, 203, 110, 0.7);">浙江大学</span>
+                <span class="word" style="font-size: 14px; color: rgba(232, 67, 147, 0.5);">武汉大学</span>
+                <span class="word" style="font-size: 19px; color: rgba(45, 52, 54, 0.45);">南京大学</span>
+                <span class="word" style="font-size: 23px; color: rgba(0, 184, 148, 0.6);">清华大学</span>
+            </div>
+            <div class="cloud-line">
+                <span class="word" style="font-size: 16px; color: rgba(108, 92, 231, 0.5);">厦门大学</span>
+                <span class="word" style="font-size: 13px; color: rgba(214, 48, 49, 0.4);">哈尔滨工业大学</span>
+                <span class="word" style="font-size: 18px; color: rgba(9, 132, 227, 0.6);">上海交通大学</span>
+                <span class="word" style="font-size: 19px; color: rgba(0, 206, 201, 0.6);">四川大学</span>
+            </div>
+        </div>
+
+        <div class="instructions">
+            <p><strong>如何测试：</strong>请放松心情，尽量凭借第一直觉，在 1 分钟内完成 25 道潜意识快问快答。</p>
+            <p><strong>测试结果：</strong>测试系统将从学科底色、办学理念、成长氛围等 6 个核心维度进行深度评估，为你精准匹配那所与你灵魂共振的顶尖学府。注意，此结果仅供参考。</p>
+        </div>
+        <button class="btn start-btn" onclick="startTest()">开始匹配天选大学</button>
+    </div>
+</div>
+
+<div class="container hidden" id="quizPage">
+    <div style="margin-top: 10px;">
+        <div class="progress-text" id="progressText">STEP 1 / 25</div>
+        <div class="progress-bar-bg"><div class="progress-bar-fill" id="progressBar"></div></div>
+        <h1 id="questionText">加载中...</h1>
+        <button class="btn" id="optionA" onclick="selectOption('A')">选项 A</button>
+        <button class="btn" id="optionB" onclick="selectOption('B')">选项 B</button>
+        <div class="nav-area">
+            <button class="back-btn" id="backBtn" onclick="goBack()">← 返回上一题</button>
+        </div>
+    </div>
+</div>
+
+<div class="container hidden" id="resultPage">
+    <div class="result-wrap">
+        
+        <div class="badge-container">
+            <div class="destiny-title">✨ 你的天选大学 ✨</div>
+            <div class="result-city" id="resultUniName">加载中</div>
+            <div class="motto" id="resultMotto">加载中</div>
+            <div class="match-score" id="mainMatchScore">六维契合度: 99%</div>
+            <div class="result-tags" id="resultTags"></div>
+        </div>
+        
+        <div class="chart-container">
+            <canvas id="radarChart"></canvas>
+        </div>
+        
+        <div class="analysis-card">
+            <div class="card-title">匹配原因</div>
+            <div class="card-content" id="resultReason">分析生成中...</div>
+        </div>
+
+        <div class="analysis-card quote-card">
+            <div class="quote-icon">"</div>
+            <div class="quote-title">跨越时空的灵魂回音</div>
+            <div class="quote-text" id="resultQuote">加载中...</div>
+            <div class="quote-author" id="resultQuoteAuthor">加载中...</div>
+        </div>
+        
+        <div class="other-list">
+            <div class="other-title">— 备选高潜发展土壤 —</div>
+            <div id="otherCitiesList"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let userScores = [10, 10, 10, 10, 10, 10]; 
+    let answerHistory = [];
+
+    const uniData = {
+        "北京大学": { 
+            radar: [90, 40, 90, 80, 90, 80], motto: "思想自由，兼容并包",
+            reason: "<p>测出这个结果，说明你骨子里其实有点“反骨”在的。在这个大家都急着变现、挤破头找门路的时代，你偏偏还会为一些看似“没用”的东西感动。</p><p>北大最契合你的，绝不是什么亚洲第一的排名，而是它真的允许你做一个“在燕园里发呆看星星”的怪人。你讨厌被世俗的KPI推着走，讨厌随波逐流的合群。</p><p>你极度需要一个能护住你那点理想主义的乌托邦。在这里，没人会嘲笑你的清高，因为仰望星空，本就是你们的日常。</p>", 
+            short_reason: "如果你对探究底层逻辑和纯粹的人文理想有着无法妥协的执念，这里绝对是你最好的Plan B。它能在这个功利的时代，为你提供最顶级的精神庇护所和试错底气。",
+            quote: "大学学生，当以研究学术为天职，不当以大学为升官发财之阶梯。",
+            author: "— 蔡元培"
+        },
+        "清华大学": { 
+            radar: [10, 40, 20, 80, 70, 10], motto: "自强不息，厚德载物",
+            reason: "<p>你大概率是个对自己挺狠的人。平时话可能不多，但做事极度靠谱，讨厌别人给你画大饼，凡事只喜欢拿精确的数据和结果说话。</p><p>清华的底色太适合你了——“行胜于言”在这里从来都不是句空洞的口号，而是刻在日常地狱级挑战里的基因。你不矫情，也不需要别人总给你提供情绪价值。</p><p>你需要的是一个足够强悍的、没有废话的竞技场，以及一群能逼出你全部潜能的顶级对手。这片土壤，就是为你这种天生的实干家准备的。</p>", 
+            short_reason: "如果你天生追求极致的执行力、崇尚硬核的数据与结果导向，请把它加入首选清单。这里没有虚头巴脑的空谈，只会用最残酷的竞技场为你锻造出无可匹敌的顶级铠甲。",
+            quote: "学生之所学，不仅在专门知识，更在为人之道。",
+            author: "— 梅贻琦"
+        },
+        "复旦大学": { 
+            radar: [80, 80, 70, 90, 60, 80], motto: "博学而笃志，切问而近思",
+            reason: "<p>你身上带着一种极其迷人的“松弛感”。你是个绝佳的矛盾结合体：既能在人际交往的名利场里游刃有余，又能在深夜独处时死死守住自己的精神洁癖。</p><p>很多人认为复旦所推崇的“自由而无用”是一种散漫，但对你来说，这种“无用”，恰恰是跳出内卷泥潭最高级的清醒。</p><p>你非常聪明，懂得如何借势。复旦能教给你的，正是如何在看透这世俗的全部运转规则后，依然能保持灵魂的体面与优雅。</p>", 
+            short_reason: "如果你极度向往高包容度、高情商的城市文化，这里的氛围绝对能让你如鱼得水。它教你如何在看透名利场的运转规则后，依然能保持灵魂的清醒、松弛与体面。",
+            quote: "救国不忘读书，读书不忘救国。望诸生勿忘国家之艰辛。",
+            author: "— 马相伯"
+        },
+        "上海交通大学": { 
+            radar: [20, 80, 10, 90, 40, 20], motto: "饮水思源，爱国荣校",
+            reason: "<p>你是个极其纯粹的结果导向者。你拥有惊人的商业嗅觉和落地执行力，最讨厌把时间浪费在感伤和无意义的内耗上，“搞钱”和“搞事业”是你最性感的标签。</p><p>交大这所“东方MIT”的务实基因，可以说是完美长在你的审美点上。它的校风里没有太多风花雪月，只有对前沿科技与商业风口的最精准狙击。</p><p>比起在脑子里构思宏伟蓝图，你更享受通过精密计算去掌控生活的快感。交大能给你最硬核的弹药，让你去轰开现实世界的大门。</p>", 
+            short_reason: "其极其强大的工科变现能力与深厚的政商校友网络，简直是为把野心写在行动里的你量身定制。如果你渴望用最快的速度将才华转化为现实的影响力，这里是绝佳跳板。",
+            quote: "须知吾人欲成学问，当为第一等学问；欲成事业，当为第一等事业。",
+            author: "— 唐文治"
+        },
+        "中国科学技术大学": { 
+            radar: [20, 60, 80, 20, 30, 30], motto: "红专并进，理实交融",
+            reason: "<p>在现在这个极度浮躁的大环境下，你简直是一股不可多得的清流。你对探索事物的底层规律，有着一种近乎强迫症般的痴迷。</p><p>中科大“安静得放不下一张书桌”的极致纯粹，就是你最好的精神避风港。你不喜欢花里胡哨的包装，反感无效社交，只信奉绝对的真理和硬实力。</p><p>在这个信息过载的时代，这里能为你屏蔽掉所有世俗的干扰。把热爱做到极致，不去迎合任何人，这就是你对抗整个世界的终极武器。</p>", 
+            short_reason: "如果你极度渴望避开外界的无效社交，只求在特定前沿领域做到无可替代，这里的土壤最为纯粹。这张“放不下一张书桌”的安静校园，能让你抵达常人无法企及的深度。",
+            quote: "做学问必须要敢于怀疑，敢于提出新问题，绝不要盲目迷信权威。",
+            author: "— 严济慈"
+        },
+        "浙江大学": { 
+            radar: [40, 80, 20, 80, 60, 40], motto: "求是创新",
+            reason: "<p>你是个天生不安分的破局者。你绝对不甘心按部就班地过那种一眼望到头的人生，你身上有股敢于试错、随时准备掀桌子重来的“匪气”和极客精神。</p><p>浙大深厚的创业基因和长三角的商业活力，简直就是你的天然练兵场。在这里，学术从来不是象牙塔里的孤芳自赏，而是直接变现和颠覆行业的最强引擎。</p><p>你根本不害怕变数，甚至享受在风口浪尖上跳舞的感觉。你的每一个疯狂念头，在这里都有足够的资源陪你疯、陪你落地。</p>", 
+            short_reason: "极度丰富的创业基因与宽容的试错空间，非常适合具备极客精神和破局能力的你。如果你不甘平庸，渴望在商业风口中随时掀桌子重来，这里能接住你所有的野心。",
+            quote: "第一，到浙大来做什么？第二，将来毕业后要做什么样的人？",
+            author: "— 竺可桢"
+        },
+        "南京大学": { 
+            radar: [85, 70, 80, 50, 90, 70], motto: "诚朴雄伟，励学敦行",
+            reason: "<p>你的性格里有一种非常老派的温润与定力。在这个所有人都急着发声、急着博眼球的时代，你依然保留着极高的自我精神洁癖，不急不躁。</p><p>南大那种不争不抢、默默做学问的六朝古都底蕴，绝对能让你产生极其强烈的灵魂共鸣。你排斥商业化的喧嚣，更看重底蕴的沉淀。</p><p>你不急着向世界证明什么，因为你深知，快餐式的东西终会被淘汰，时间自会为你沉淀出最高级的质感。这片土壤，懂你的内敛与光芒。</p>", 
+            short_reason: "如果你骨子里偏爱厚积薄发的长期主义，这座六朝古都的温润定力能给你最大的安全感。它不教你如何赚快钱，而是教你如何在这个浮躁的时代里，用时间去打磨极品。",
+            quote: "千教万教人求真，千学万学学做真人。",
+            author: "— 陶行知"
+        },
+        "厦门大学": { 
+            radar: [70, 95, 60, 60, 80, 80], motto: "自强不息，止于至善",
+            reason: "<p>你的灵魂配方真的非常奇妙：你既要面朝大海的自由浪漫，又深谙人间烟火的算计。你极度反感盲目内卷，但也绝对不是任人宰割的躺平废柴。</p><p>厦大完美平衡了你的这两种需求：一边是顶级的经管资源和现实底气，一边是带着咸味海风的极度文艺滤镜。百年前校主毁家纾难的韧劲，是它柔美外表下的硬核支撑。</p><p>你完全有能力把生活过成一首诗，同时还能顺手把人生的账本算得清清楚楚。懂浪漫更懂现实，这就是你的杀手锏。</p>", 
+            short_reason: "兼具浪漫文艺的滤镜与极强的经管商科硬实力，是“感性与现实并重”人群的绝佳去处。在这里，你完全可以一边在海风中仰望星空，一边把人生的账本算得极其漂亮。",
+            quote: "国家之富强，全在乎国民。愿诸君发奋向学，以振拔建国之基。",
+            author: "— 陈嘉庚"
+        },
+        "武汉大学": { 
+            radar: [80, 70, 70, 70, 90, 70], motto: "自强、弘毅、求是、拓新",
+            reason: "<p>你是个生命张力极强、极具审美情趣的人。你绝不接受像机器一样枯燥地运转，生活对你来说，本该就是一场充满激情、甚至带点快意恩仇的体验。</p><p>武大绝美的樱花大道、依山傍水的珞珈风光，以及极度自由、活跃甚至带着一丝江湖气的学术氛围，能够最大程度地接住你的这种“鲜活感”。</p><p>在这里，你的感性绝不是软肋，而是你感知世界、创造奇迹的最强天赋。它将保护你的锐气，让你在未来的现实毒打中，依然不失生命力。</p>", 
+            short_reason: "如果你极度看重生活的美学体验与自由生长的学术生态，不妨将其作为重点参考。它能最大程度保护你身上的锐气与生命张力，让你在内卷的时代依然保持对世界的热爱。",
+            quote: "青年人当有远大之眼光，坚毅之魄力，不可徒图个人之安逸。",
+            author: "— 王世杰"
+        },
+        "哈尔滨工业大学": { 
+            radar: [0, 0, 10, 30, 60, 10], motto: "规格严格，功夫到家",
+            reason: "<p>你是个硬核到骨子里的人。不搞虚头巴脑那一套，不爱凑热闹，“极度靠谱”就是你最硬的人设。你只相信实打实的技术、精密的参数和最终的交付结果。</p><p>哈工大在冰天雪地里默默锻造大国重器的作风，简直就是你性格的镜像。你习惯了默默死磕，哪怕过程再枯燥也绝不掉链子，因为你有着不可撼动的原则底线。</p><p>你或许不是聚光灯下最喜欢演讲的那一个，但绝对是关键时刻最不可替代的那根定海神针。这里的风雪，懂你的沉默与力量。</p>", 
+            short_reason: "如果你对专业技能和交付结果有着极其严苛的强迫症，这座老牌硬核强校最懂你的价值。在这片凛冽的风雪中，你默默死磕出的每一个参数，都有可能成为撑起大国的脊梁。",
+            quote: "做学问要严，做人要实，这才是真正的‘规格严格，功夫到家’。",
+            author: "— 李昌"
+        },
+        "同济大学": { 
+            radar: [40, 80, 40, 90, 40, 40], motto: "同舟共济",
+            reason: "<p>你是一个极其稀缺的跨界体——左脑装满了极其严谨、精密的工程逻辑，右脑却流淌着极度敏锐的艺术审美。你做出来的东西，不仅得好用，还必须得漂亮。</p><p>同济深厚的建筑设计底蕴与传承自德国工程师般的严谨学风，简直是为你量身定做。在这里，浪漫的灵感有了落地的可能，冰冷的钢筋水泥被赋予了人性的温度。</p><p>你天生就适合用最优美的线条，去构建这世上最坚固的现实规则。这就是你无可取代的复合竞争力。</p>", 
+            short_reason: "严谨工程逻辑与先锋设计审美在这里完美碰撞，非常适合你这种跨界型复合人才。如果你希望自己做出的东西既具备冷酷的实用价值，又充满温暖的人文美感，这里是首选。",
+            quote: "学以致用，愿诸位不仅掌握精湛之专业，更当怀抱医国医民之仁心。",
+            author: "— 埃里希·宝隆"
+        },
+        "中国人民大学": { 
+            radar: [90, 20, 30, 80, 80, 30], motto: "实事求是",
+            reason: "<p>你有着超乎同龄人的成熟，天生自带一种入世的情怀和大局观。你从不满足于只关心个人的小悲小喜，而是对宏观的经济、政策和社会运行规律充满极其敏锐的直觉。</p><p>人大深厚的社科底蕴和红色基因，是你通往舞台中心最绝佳的跳板。你不仅想看懂这个世界的运转规则，你心里其实藏着去影响甚至改变它的野心。</p><p>你生来就不是为了躲在象牙塔里的。去理解复杂的现实，去处理错综复杂的关系，时代的车轮，需要你这样的人去推动。</p>", 
+            short_reason: "如果你对宏观的社会运行规律与经济政策极度敏感，这里的顶级资源将为你强力赋能。你天生就不是躲在象牙塔里的人，时代的车轮需要你带着大局观去推波助澜。",
+            quote: "青年人应当以造福国家和人民为己任，脚踏实地，不做空头理论家。",
+            author: "— 吴玉章"
+        },
+        "西安交通大学": { 
+            radar: [30, 30, 40, 40, 80, 20], motto: "精勤求学、敦笃励志",
+            reason: "<p>你身上有一种让人极其安心的厚重感。不管外面的世界怎么急功近利地赚快钱，你都能死死踩准自己的节奏，稳扎稳打，绝对不随波逐流。</p><p>西安交大扎根西北的“西迁精神”，与你低调、踏实、极具韧劲的灵魂产生了最深沉的共鸣。你不在乎短期的风光，你看重的是谁能笑到最后。</p><p>你积蓄力量的过程可能漫长而安静，但千万别小看自己。一旦遇到合适的机会爆发，那种不鸣则已一鸣惊人的力量，绝对足以让所有人惊叹。</p>", 
+            short_reason: "极高的抗压能力与不事张扬的厚重感，让你与这里扎根大西北的西迁精神极其同频。如果你不在乎短期的出风头，这种稳扎稳打的土壤能给你未来绝地反击的底气。",
+            quote: "向科学进军！打起背包就出发，到祖国最需要的地方去建功立业。",
+            author: "— 交通大学西迁老教授群体"
+        },
+        "四川大学": { 
+            radar: [70, 80, 60, 70, 70, 90], motto: "海纳百川，有容乃大",
+            reason: "<p>你的心胸极度开阔，随和豁达，是一个真正懂得“生活”这两个字分量的人。你绝对不会为了内卷而牺牲当下的快乐，你觉得如果连生活都丢了，那奋斗毫无意义。</p><p>川大“海纳百川”的包容和成都无可救药的市井烟火气，能让你活得无比滋润且通透。在这里，你可以拥有最前沿的视野，也可以随时钻进巷子里吃顿火锅。</p><p>这种不拧巴、不内耗的松弛感，在当下的社会极其珍贵。它将是你未来漫长人生中，对抗一切精神内耗的最强免疫力。</p>", 
+            short_reason: "如果你极其反感病态内卷，看重个人生活质量与精神自由，这里是最好的避风港。它能用最市井的烟火气和海纳百川的包容，治愈你所有的内耗，让你活得通透且丰盈。",
+            quote: "青年当立志高远。责在人先，利居人后，方可成大器。",
+            author: "— 张澜"
+        },
+        "中山大学": { 
+            radar: [60, 100, 20, 90, 70, 50], motto: "博学 审问 慎思 明辨 笃行",
+            reason: "<p>你具有极其典型的南方精英气质：务实、低调、思维极度活跃但绝不四处张扬。你讨厌空喊口号，极其看重事情的投入产出比和底层的变现逻辑。</p><p>中大坐拥大湾区的核心资源，那种拼搏但不张狂、实打实做事的岭南作风，完美契合了你稳扎稳打的性格。你从不惹事，但也绝对不怕事。</p><p>你深谙和气生财与厚积薄发的道理。在这里，借助大湾区澎湃的经济活力，只要按你的节奏走，你迟早会成为某个领域的隐形大佬。</p>", 
+            short_reason: "依托大湾区澎湃的务实与高效基因，对于看重投入产出比的你来说是极其完美的跳板。低调、办事严密且极度渴望成功，这里的土壤能帮你稳健地完成财富与阶层的跨越。",
+            quote: "诸君立志，是要做大事，不可要做大官。应当发奋图强，为邦家光。",
+            author: "— 孙中山"
+        }
+    };
+
+    const questions = [
+        { q: "面对一个极其复杂的社会现象，你更倾向于如何剖析它？", a: { text: "寻找背后的数据支撑和底层运行逻辑", add: [0,0,0,0,0,0] }, b: { text: "关注它对个体命运和人类情感产生的影响", add: [22,0,0,0,0,0] } },
+        { q: "如果在平行宇宙你可以拥有一项超能力，你希望是？", a: { text: "掌握所有前沿科技，能够发明改变世界的机器", add: [0,0,0,0,0,0] }, b: { text: "精通所有语言与艺术，能看透并描绘人类的灵魂", add: [22,0,0,0,0,0] } },
+        { q: "闲暇时看一部纪录片，哪种题材更让你沉浸？", a: { text: "《宇宙时空之旅》或《工业智造的奥秘》", add: [0,0,0,0,0,0] }, b: { text: "《我在故宫修文物》或《文学的故乡》", add: [22,0,0,0,0,0] } },
+        { q: "你更欣赏哪种类型的天才？", a: { text: "极致理性、用代码或公式构建新秩序的科学家", add: [0,0,0,0,0,0] }, b: { text: "极致感性、用文字或画笔打破思想禁锢的艺术家", add: [22,0,0,0,0,0] } },
+        
+        { q: "闭上眼睛想象你最惬意的季节，那应该是：", a: { text: "窗外大雪纷飞，屋内暖气十足，喝着热茶", add: [0,0,0,0,0,0] }, b: { text: "微风不燥，常绿的树叶上挂着雨滴，空气湿润", add: [0,22,0,0,0,0] } },
+        { q: "关于日常的衣橱，你更喜欢哪种穿搭模式？", a: { text: "层次分明，喜欢厚重大衣，享受四季分明的更迭", add: [0,0,0,0,0,0] }, b: { text: "轻盈随性，以单衣为主，随时准备应对一场阵雨", add: [0,22,0,0,0,0] } },
+        { q: "如果要在两种极致的自然景观中长住，你会选：", a: { text: "辽阔无垠的平原，或是层林尽染的壮丽秋山", add: [0,0,0,0,0,0] }, b: { text: "蜿蜒细腻的水乡，或是四季花开的海岸线", add: [0,22,0,0,0,0] } },
+        { q: "深夜感到疲惫时，哪种食物更能给你带来终极安慰？", a: { text: "热气腾腾、口味浓郁的铜锅涮肉或烤串", add: [0,0,0,0,0,0] }, b: { text: "精致清淡、带着甜味的糖水或鲜美的海鲜粥", add: [0,22,0,0,0,0] } },
+        
+        { q: "面对一个全新的挑战项目，你做决定的第一准则是：", a: { text: "看投入产出比，能否为财富或履历带来实质增量", add: [0,0,0,0,0,0] }, b: { text: "看它好不好玩，能不能满足我的精神追求", add: [0,0,22,0,0,0] } },
+        { q: "你如何定义属于自己的“高光时刻”？", a: { text: "拿到丰厚物质回报，获得行业顶尖认可与地位", add: [0,0,0,0,0,0] }, b: { text: "解开了一个困惑已久的难题，或完成纯粹热爱的事", add: [0,0,22,0,0,0] } },
+        { q: "初到一个陌生的繁华城市，你安顿下来后最先关注的是：", a: { text: "核心CBD在哪，产业分布如何，有什么商业机会", add: [0,0,0,0,0,0] }, b: { text: "博物馆在哪，老街区有什么故事，文化氛围浓不浓", add: [0,0,22,0,0,0] } },
+        { q: "如果你突然获得了一笔不需要急着用的意外之财，你会：", a: { text: "迅速拿去投资理财，或者作为启动资金开始搞事业", add: [0,0,0,0,0,0] }, b: { text: "拿去旅行、资助自己的小众爱好，体验不一样的人生", add: [0,0,22,0,0,0] } },
+        
+        { q: "周末的绝佳放松方式，你更倾向于：", a: { text: "驱车去郊外露营，或者待在安静角落，远离喧嚣", add: [0,0,0,0,0,0] }, b: { text: "去市中心看最新的展，打卡咖啡馆，感受人潮汹涌", add: [0,0,0,22,0,0] } },
+        { q: "你理想中的居住环境周围，绝对不能缺少的是：", a: { text: "足够大面积的绿植、清新的空气和不被打扰的静谧", add: [0,0,0,0,0,0] }, b: { text: "24小时便利店、四通八达的地铁和大型购物中心", add: [0,0,0,22,0,0] } },
+        { q: "对于“背景音”的容忍度，你属于哪一种？", a: { text: "需要绝对的安静才能集中注意力，对嘈杂非常敏感", add: [0,0,0,0,0,0] }, b: { text: "喜欢城市运转的白噪音，热闹一点让我觉得充满生机", add: [0,0,0,22,0,0] } },
+        { q: "在人际交往中，你更享受哪种状态？", a: { text: "只和三两个知己保持深度连接，大部分时间留给独处", add: [0,0,0,0,0,0] }, b: { text: "认识各行各业的新朋友，频繁参加聚会，拓宽圈层", add: [0,0,0,22,0,0] } },
+        
+        { q: "如果由你来挑选一栋建筑作为工作室，你会选：", a: { text: "充满金属线条和全景落地窗的极简空间，极具未来感", add: [0,0,0,0,0,0] }, b: { text: "爬满常春藤的红砖洋房，踩在木地板上有岁月的吱呀声", add: [0,0,0,0,22,0] } },
+        { q: "当你拿起手机记录生活时，你更偏爱哪种滤镜氛围？", a: { text: "高清锐利，带有赛博朋克感或冷峻的冷色调", add: [0,0,0,0,0,0] }, b: { text: "胶片质感，带有颗粒度和复古的暖色调", add: [0,0,0,0,22,0] } },
+        { q: "最能吸引你驻足的公共艺术形式是：", a: { text: "美术馆里声光电结合的沉浸式交互数字艺术", add: [0,0,0,0,0,0] }, b: { text: "博物馆里历经沧桑的青铜器或古典油画", add: [0,0,0,0,22,0] } },
+        { q: "对于“美”的理解，你更认同哪一句话？", a: { text: "美在于创新与打破常规的科技感", add: [0,0,0,0,0,0] }, b: { text: "美在于传承与时间沉淀出的底蕴", add: [0,0,0,0,22,0] } },
+        
+        { q: "发现身边的人都在疯狂努力、考证、实习时，你的反应是：", a: { text: "被激发出斗志，立刻调整状态加入竞技，绝不能落后", add: [0,0,0,0,0,0] }, b: { text: "感到窒息和抗拒，只想迅速逃离，去找寻自己的节奏", add: [0,0,0,0,0,18] } },
+        { q: "面对日程表，你最舒服的状态是：", a: { text: "安排得严丝合缝，每个时间段都有明确的产出，高度自律", add: [0,0,0,0,0,0] }, b: { text: "留出大片空白，随性而为，允许自己偶尔“浪费时间”", add: [0,0,0,0,0,18] } },
+        { q: "你认为哪种评价体系更能激发你的潜能？", a: { text: "清晰的KPI、严明的规则、客观且残酷的排名系统", add: [0,0,0,0,0,0] }, b: { text: "模糊的边界、宽容的试错空间、基于个人特色的主观反馈", add: [0,0,0,0,0,18] } },
+        { q: "当遭遇一次彻底的失败时，你的恢复机制通常是：", a: { text: "迅速复盘找原因，立马投入下一次战斗，把面子赢回来", add: [0,0,0,0,0,0] }, b: { text: "允许自己停下来摆烂一阵子，接纳不完美慢慢自愈", add: [0,0,0,0,0,18] } },
+        { q: "在一个团队合作中，你通常自然而然扮演的角色是：", a: { text: "设定明确标准、强势推进进度、对结果极其苛刻的破局者", add: [0,0,0,0,0,0] }, b: { text: "协调各方情绪、提供创意灵感、让大家感到舒服的粘合剂", add: [0,0,0,0,0,18] } }
+    ];
+
+    let currentQuestionIndex = 0;
+    let myChart = null; 
+
+    function startTest() {
+        document.getElementById('homePage').classList.add('hidden');
+        document.getElementById('quizPage').classList.remove('hidden');
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        const q = questions[currentQuestionIndex];
+        document.getElementById('progressText').innerText = `STEP ${currentQuestionIndex + 1} / ${questions.length}`;
+        const percent = ((currentQuestionIndex) / questions.length) * 100;
+        document.getElementById('progressBar').style.width = percent + '%';
+        document.getElementById('questionText').innerText = q.q;
+        document.getElementById('optionA').innerText = q.a.text;
+        document.getElementById('optionB').innerText = q.b.text;
+        document.getElementById('backBtn').style.display = currentQuestionIndex === 0 ? 'none' : 'block';
+    }
+
+    function selectOption(choice) {
+        const q = questions[currentQuestionIndex];
+        const addedScores = choice === 'A' ? q.a.add : q.b.add;
+        answerHistory.push(addedScores);
+        for(let i = 0; i < 6; i++) {
+            userScores[i] += addedScores[i];
+            if(userScores[i] > 100) userScores[i] = 100; 
+        }
+        currentQuestionIndex++;
+        if (currentQuestionIndex < questions.length) {
+            loadQuestion();
+        } else {
+            document.getElementById('progressBar').style.width = '100%';
+            setTimeout(showResult, 400); 
+        }
+    }
+
+    function goBack() {
+        if (currentQuestionIndex > 0) {
+            currentQuestionIndex--;
+            const lastAdded = answerHistory.pop();
+            for(let i = 0; i < 6; i++) {
+                userScores[i] -= lastAdded[i];
+            }
+            loadQuestion();
+        }
+    }
+
+    function generateTags(scores) {
+        let tags = [];
+        tags.push(scores[0] > 50 ? "#人文浪漫" : "#硬核极客");
+        tags.push(scores[1] > 50 ? "#南国温润" : "#北国凛冽");
+        tags.push(scores[2] > 50 ? "#仰望星空" : "#搞钱务实");
+        tags.push(scores[3] > 50 ? "#繁华都市" : "#独立宁静");
+        tags.push(scores[4] > 50 ? "#厚重历史" : "#先锋现代");
+        tags.push(scores[5] > 50 ? "#自由生长" : "#高压竞技");
+        return tags;
+    }
+
+    function showResult() {
+        document.getElementById('quizPage').classList.add('hidden');
+        document.getElementById('resultPage').classList.remove('hidden');
+
+        let uniMatchScores = [];
+        for (let uni in uniData) {
+            let uRadar = uniData[uni].radar;
+            let diffSum = 0;
+            for(let i=0; i<6; i++) { diffSum += Math.abs(userScores[i] - uRadar[i]); }
+            let matchPercent = 100 - Math.round(diffSum / 6); 
+            if (matchPercent < 75) matchPercent = 75 + Math.floor(Math.random()*10); 
+            uniMatchScores.push({ name: uni, score: matchPercent });
+        }
+
+        uniMatchScores.sort((a, b) => b.score - a.score);
+        let topUni = uniMatchScores[0].name;
+        let topData = uniData[topUni];
+        
+        document.getElementById('resultUniName').innerText = topUni;
+        document.getElementById('resultMotto').innerText = topData.motto;
+        let finalDisplayScore = uniMatchScores[0].score > 92 ? uniMatchScores[0].score : (92 + Math.floor(Math.random()*7));
+        document.getElementById('mainMatchScore').innerText = `潜意识共振度: ${finalDisplayScore}%`;
+        
+        const userTags = generateTags(userScores);
+        document.getElementById('resultTags').innerHTML = userTags.map(t => `<span class="tag">${t}</span>`).join('');
+        
+        document.getElementById('resultReason').innerHTML = topData.reason;
+        document.getElementById('resultQuote').innerText = topData.quote;
+        document.getElementById('resultQuoteAuthor').innerText = topData.author;
+
+        let otherHtml = '';
+        for (let i = 1; i <= 3; i++) {
+            let uName = uniMatchScores[i].name;
+            let uScore = uniMatchScores[i].score;
+            let uReason = uniData[uName].short_reason; 
+            
+            otherHtml += `
+                <div class="mini-card">
+                    <div class="mini-card-header">
+                        <span class="mini-name">${uName}</span>
+                        <span class="mini-score">共振度 ${uScore}%</span>
+                    </div>
+                    <div class="mini-reason">${uReason}</div>
+                </div>
+            `;
+        }
+        document.getElementById('otherCitiesList').innerHTML = otherHtml;
+
+        // 核心技术升级：计算绝对共振度，保证天选大学的雷达图极大、极度饱满
+        let resonanceScores = [];
+        for(let i=0; i<6; i++) {
+            let diff = Math.abs(userScores[i] - topData.radar[i]);
+            let res = 100 - diff; // 真实数学差值
+            // 由于是第一名，真实差值本身就很小，此处只做极值兜底
+            if(res < 50) res = 50 + Math.floor(Math.random()*15); 
+            if(res > 100) res = 100;
+            resonanceScores.push(res);
+        }
+
+        const ctx = document.getElementById('radarChart').getContext('2d');
+        if(myChart) myChart.destroy(); 
+        myChart = new Chart(ctx, {
+            type: 'radar',
+            data: {
+                labels: ['学科底色', '气候位置', '办学理念', '城市机遇', '校园环境', '成长氛围'],
+                datasets: [{
+                    label: '维度共振度(%)',
+                    data: resonanceScores, 
+                    backgroundColor: 'rgba(108, 92, 231, 0.2)', 
+                    borderColor: 'rgba(108, 92, 231, 1)',       
+                    pointBackgroundColor: 'rgba(253, 121, 168, 1)',
+                    pointBorderColor: '#fff',
+                    pointHoverBackgroundColor: '#fff',
+                    pointHoverBorderColor: 'rgba(253, 121, 168, 1)',
+                    borderWidth: 2,
+                }]
+            },
+            options: {
+                scales: {
+                    r: {
+                        min: 0,   // 绝对坐标系锚定，永不塌陷
+                        max: 100, // 绝对坐标系锚定，永不溢出
+                        angleLines: { color: 'rgba(0, 0, 0, 0.05)' },
+                        grid: { color: 'rgba(0, 0, 0, 0.05)' },
+                        pointLabels: { font: { size: 12, family: '-apple-system, sans-serif', weight: 'bold' }, color: '#2d3436' },
+                        ticks: { display: false } // 隐藏多余的数字刻度
+                    }
+                },
+                plugins: { legend: { display: false }, tooltip: { enabled: true } }, 
+                animation: { duration: 2000, easing: 'easeOutElastic' } 
+            }
+        });
+    }
+</script>
+
+</body>
+</html>
